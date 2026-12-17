@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,6 +37,13 @@ export default function PasswordResetPage() {
   const { mutate, isSuccess, isError, error, isPending } = useChangePassword();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  // ?welcome=business: a business account the Carus team set up, choosing
+  // its first password from the welcome email
+  const [welcome, setWelcome] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setWelcome(params.get("welcome") === "business");
+  }, []);
 
   const form = useForm({
     resolver: zodResolver(schema),
@@ -71,13 +78,22 @@ export default function PasswordResetPage() {
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
             <h3>Successful!</h3>
             <p className="text-base mt-3">
-              Your password has been
-              <br /> successfully reset.
+              {welcome ? (
+                <>
+                  Your password is set.
+                  <br /> Log in to your business portal.
+                </>
+              ) : (
+                <>
+                  Your password has been
+                  <br /> successfully reset.
+                </>
+              )}
             </p>
 
             <div className="mt-7">
               <Link
-                href="/login"
+                href={welcome ? "/business/login" : "/login"}
                 className="px-4 py-2 bg-primary text-white rounded"
               >
                 Log In
@@ -107,9 +123,13 @@ export default function PasswordResetPage() {
         <div className="flex-1 flex px-5 md:px-20">
           <div className="w-full max-w-sm">
             <div className="flex flex-col gap-1.5">
-              <h2 className="text-[28px] font-bold">Reset Password</h2>
+              <h2 className="text-[28px] font-bold">
+                {welcome ? "Set your password" : "Reset Password"}
+              </h2>
               <p className="text-base text-[#494949] mb-8">
-                Enter your new password to reset your password
+                {welcome
+                  ? "Welcome to Carus for Business. Choose a password for your account."
+                  : "Enter your new password to reset your password"}
               </p>
             </div>
 
@@ -189,7 +209,11 @@ export default function PasswordResetPage() {
                   disabled={isPending}
                   className="rounded-[10px] w-full py-6 text-sm md:text-base font-bold mt-8"
                 >
-                  {isPending ? "Reseting..." : "Reset Password"}
+                  {isPending
+                    ? "Saving..."
+                    : welcome
+                      ? "Set password"
+                      : "Reset Password"}
                 </Button>
               </form>
             </Form>
